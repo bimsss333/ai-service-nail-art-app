@@ -176,6 +176,12 @@ Kesalahan terbanyak (asli → prediksi): `sapaan` → `di_luar_konteks` (11), `d
   **tidak jelas berbeda**.
 - LogReg memberi probabilitas (`predict_proba`), yang dipakai untuk [ambang keyakinan](#ambang-keyakinan-threshold).
 
+**Unduh model**
+File model aktif: `classifier_11label_logreg.joblib` (47.524 byte). Salinannya ada di folder Google Drive
+[Capstone A26-CS032 - Model AE](https://drive.google.com/drive/folders/1HOlLKLduvY9GZ5LpYM0HHsrWdQMtKXG3)
+dan juga di repo pada `model/`. SHA-256: `a36998f1e2ce49d423036a72c06c08c8d321079df962abf2418634ab60647508`.
+Untuk memuat file ini diperlukan Python 3.13.5, `scikit-learn==1.9.1`, dan `joblib==1.6.0`.
+
 ## Ambang keyakinan (threshold)
 Kalau confidence < **0,50**, label tetap dikirim tapi `yakin: false` dan `aksi: "ragu"`. Prompt Gemini diberi tahu bahwa labelnya
 ragu, dan jawaban fallback memakai arahan umum (`/pesan`, `/cek-booking`, Instagram studio).
