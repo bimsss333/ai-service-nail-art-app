@@ -39,9 +39,10 @@ tidak += ["promo atau diskon", "kebijakan keterlambatan datang", "biaya pembatal
 kb = {
     "_catatan": ("Satu-satunya sumber fakta untuk asisten. DIBANGUN OTOMATIS oleh scripts/build_knowledge.py dari paket tim DS "
                  "(fakta_usaha.json + katalog layanan.json, 21 Nov 2026) ditambah aturan halaman web tim. Jangan edit manual: ubah sumbernya lalu jalankan ulang."),
-    "versi": "2026-11-21",
+    "versi": "2026-12-06",
     "sumber": ["DS fakta_usaha.json (katalog & jam operasional dikonfirmasi owner, interview 9 Okt 2026)", "DS output/json/layanan.json (15 layanan S01–S15)",
-               "Aplikasi web tim: halaman /pesan dan /cek-booking (demo Arief 14 Nov 2026)", "Keputusan tim 4 Nov 2026: booking batal tidak diaktifkan lagi"],
+               "Aplikasi web tim: halaman /pesan dan /cek-booking (demo Arief 14 Nov 2026)", "Keputusan tim 4 Nov 2026: booking batal tidak diaktifkan lagi",
+               "Koreksi 6 Des 2026: formulir /pesan memakai tautan (URL) gambar referensi (bukan unggah file); artist hanya pemilik (owner)."],
     "studio": {"nama": "The Nail Palace", "deskripsi": "Studio nail art di Kota Jambi", "kota": lok["kota"], "instagram": ig},
     "layanan": layanan,
     "layanan_desain": {"kategori": F["layanan_desain"]["kategori"], "desain_custom": F["layanan_desain"]["desain_custom"],
@@ -62,5 +63,22 @@ kb = {
     "kontak": {"instagram": ig, "whatsapp": None},
     "arahan_kontak": f"Untuk info yang belum tersedia, sarankan pelanggan menghubungi studio The Nail Palace lewat Instagram {ig} (DM).",
 }
+# Koreksi fakta formulir web (6 Des 2026): kolom tautan gambar, bukan unggah file; artist hanya pemilik.
+# Override di sini supaya rebuild dari paket DS tidak mengembalikan bunyi "unggah referensi".
+kb["layanan_desain"]["desain_custom"] = (
+    "Bisa memberi contoh desain kuku dengan mengisi tautan (URL/link) gambar referensi "
+    "di formulir reservasi halaman /pesan. Tidak ada unggah file; hanya kolom tautan gambar (opsional)."
+)
+kb["cara_reservasi"]["langkah"][2] = (
+    "Isi nama, nomor HP, catatan, dan tautan (URL) gambar referensi desain "
+    "(opsional; bukan unggah file)"
+)
+_artist = (
+    "Studio hanya memiliki satu artist, yaitu pemilik (owner). "
+    "Pilihan artist di formulir bersifat opsional dan hanya pemilik."
+)
+if _artist not in kb["cara_reservasi"]["aturan"]:
+    kb["cara_reservasi"]["aturan"].append(_artist)
+
 OUT.write_text(json.dumps(kb, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 print(f"OK {OUT} — {len(layanan)} layanan, {len(tidak)} info belum diketahui")
