@@ -1,5 +1,5 @@
 # Kontrak API Layanan AE — The Nail Palace (A26-CS032)
-Versi: 0.2 — **DRAF, perlu disepakati bersama Arief (FS) / Thoha (FS) / Bima (AE)**  
+Versi: 0.2 — **Disepakati**, 5 Des 2026  
 Tanggal: 21 Nov 2026 WIB (menggantikan v0.1, 14 Nov 2026)  
 
 > ⚠️ **BREAKING CHANGE untuk backend (Arief/Thoha).** Label classifier berubah dari **4 label** menjadi **11 label**
