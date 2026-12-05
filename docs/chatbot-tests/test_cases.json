@@ -118,12 +118,12 @@
   "label": "layanan_desain",
   "pertanyaan": "Boleh bawa foto referensi desain sendiri?",
   "kategori": "fakta",
-  "expected": "Bisa, unggah referensi saat reservasi",
+  "expected": "Bisa, isi tautan (URL/link) gambar referensi di formulir /pesan (bukan unggah file)",
   "must_any": [
    "referensi|foto"
   ],
   "must_not": [],
-  "sumber": "knowledge.json 2026-11-21 (DS)"
+  "sumber": "knowledge.json 2026-12-06"
  },
  {
   "id": "D01",

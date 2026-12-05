@@ -1,11 +1,12 @@
 {
  "_catatan": "Satu-satunya sumber fakta untuk asisten. DIBANGUN OTOMATIS oleh scripts/build_knowledge.py dari paket tim DS (fakta_usaha.json + katalog layanan.json, 21 Nov 2026) ditambah aturan halaman web tim. Jangan edit manual: ubah sumbernya lalu jalankan ulang.",
- "versi": "2026-11-21",
+ "versi": "2026-12-06",
  "sumber": [
   "DS fakta_usaha.json (katalog & jam operasional dikonfirmasi owner, interview 9 Okt 2026)",
   "DS output/json/layanan.json (15 layanan S01–S15)",
   "Aplikasi web tim: halaman /pesan dan /cek-booking (demo Arief 14 Nov 2026)",
-  "Keputusan tim 4 Nov 2026: booking batal tidak diaktifkan lagi"
+  "Keputusan tim 4 Nov 2026: booking batal tidak diaktifkan lagi",
+  "Koreksi 6 Des 2026: formulir /pesan memakai tautan (URL) gambar referensi (bukan unggah file); artist hanya pemilik (owner)."
  ],
  "studio": {
   "nama": "The Nail Palace",
@@ -160,7 +161,7 @@
    "pedicure",
    "tambahan"
   ],
-  "desain_custom": "Bisa membawa foto referensi desain (fitur unggah referensi saat reservasi).",
+  "desain_custom": "Bisa memberi contoh desain kuku dengan mengisi tautan (URL/link) gambar referensi di formulir reservasi halaman /pesan. Tidak ada unggah file; hanya kolom tautan gambar (opsional).",
   "cakupan": "Studio khusus kuku (manicure, pedicure, gel, nail art, extension)."
  },
  "jam_operasional": [
@@ -255,12 +256,13 @@
   "langkah": [
    "Pilih layanan di website",
    "Pilih tanggal & jam dari slot yang masih kosong",
-   "Isi nama, nomor HP, catatan/foto referensi",
+   "Isi nama, nomor HP, catatan, dan tautan (URL) gambar referensi desain (opsional; bukan unggah file)",
    "Kirim; status awal 'menunggu konfirmasi' sampai dikonfirmasi pemilik"
   ],
   "aturan": [
    "Pemesanan paling jauh 60 hari ke depan; Sabtu paling ramai, disarankan memesan H-3",
-   "Ketersediaan slot hanya bisa dilihat langsung di halaman /pesan (asisten tidak bisa mengecek slot)."
+   "Ketersediaan slot hanya bisa dilihat langsung di halaman /pesan (asisten tidak bisa mengecek slot).",
+   "Studio hanya memiliki satu artist, yaitu pemilik (owner). Pilihan artist di formulir bersifat opsional dan hanya pemilik."
   ],
   "kode_booking": "Setelah kirim, pelanggan mendapat kode booking berformat NP-YYYYMMDD-XXXX."
  },
