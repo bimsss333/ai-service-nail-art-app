@@ -18,6 +18,9 @@ app = FastAPI(title="The Nail Palace AE Service", version="0.2.0", docs_url="/do
 if config.cors_origins():
     app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["GET", "POST"], allow_headers=["*"])
 
+from . import sentimen  # endpoint /api/v1/sentimen (modul terpisah, model sendiri)
+app.include_router(sentimen.router)
+
 STATE = {"clf": None, "error": None}
 try:
     STATE["clf"] = Classifier()

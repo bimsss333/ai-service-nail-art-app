@@ -1,0 +1,17 @@
+# Smoke test live lokal /api/v1/sentimen (2026-12-11 16:04:00 WIB)
+## GET status
+{"model_loaded":true,"model_version":"linearsvc-tfidf-smsa-2026-12-11","labels":["negatif","netral","positif"]} [HTTP 200]
+## tanpa key
+{"error":{"code":"UNAUTHORIZED","message":"Header X-Internal-Key tidak ada atau salah."}} [HTTP 401]
+## satu teks
+{"hasil":[{"label":"positif","confidence":0.8503,"skor":{"negatif":-1.1046,"netral":-1.7832,"positif":1.0429}}],"jumlah":1,"model_version":"linearsvc-tfidf-smsa-2026-12-11"} [HTTP 200]
+## daftar teks
+{"hasil":[{"label":"positif","confidence":0.6123,"skor":{"negatif":-0.6863,"netral":-0.9081,"positif":0.3589}},{"label":"negatif","confidence":0.9364,"skor":{"negatif":1.7238,"netral":-1.6374,"positif":-1.6799}},{"label":"positif","confidence":0.4677,"skor":{"negatif":-0.9583,"netral":-0.2041,"positif":0.052}},{"label":"negatif","confidence":0.6123,"skor":{"negatif":0.4216,"netral":-0.6166,"positif":-0.8549}},{"label":"positif","confidence":0.7292,"skor":{"negatif":-0.9959,"netral":-1.2016,"positif":0.5904}}],"jumlah":5,"model_version":"linearsvc-tfidf-smsa-2026-12-11"} [HTTP 200]
+## kosong
+{"error":{"code":"VALIDATION_ERROR","message":"Teks ke-1 tidak boleh kosong."}} [HTTP 422]
+## terlalu panjang
+{"error":{"code":"VALIDATION_ERROR","message":"Teks ke-1 terlalu panjang (maksimal 1000 karakter)."}} [HTTP 422]
+## tanpa field
+{"error":{"code":"VALIDATION_ERROR","message":"Body harus JSON dengan field 'teks' berupa teks atau daftar teks."}} [HTTP 422]
+## /health tetap jalan
+[HTTP 200]
