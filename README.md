@@ -22,6 +22,7 @@ kalau layanan AI mati, halaman `/pesan` dan `/cek-booking` tetap harus jalan.
 - [RAG (FAISS)](#rag-faiss)
 - [Uji chatbot](#uji-chatbot)
 - [API](#api)
+- [Sentimen ulasan](#sentimen-ulasan)
 - [Penanganan error](#penanganan-error)
 - [Library dan sumber](#library-dan-sumber)
 - [Keterbatasan](#keterbatasan)
@@ -315,6 +316,8 @@ A/B di sesi yang sama: RAG aktif (13.20–13.22 WIB) lalu `AE_RAG_ENABLED=0` (13
 | GET | `/health` | Status layanan dan model. Tidak membocorkan API key |
 | POST | `/api/v1/classify` | `{"pertanyaan": "..."}` → label (11), confidence, `yakin`, `aksi`, probabilitas |
 | POST | `/api/v1/chat` | `{"pertanyaan": "..."}` → jawaban asisten + label + `aksi` + `sumber` (`gemini`/`fallback`) |
+| POST | `/api/v1/sentimen` | `{"teks": "..." atau ["...", ...]}` → label `positif`/`netral`/`negatif` + confidence per teks. Lihat [Sentimen ulasan](#sentimen-ulasan) |
+| GET | `/api/v1/sentimen/status` | Status model sentimen (dimuat atau tidak) |
 | GET | `/docs` | Dokumentasi Swagger/OpenAPI otomatis dari FastAPI |
 
 - Header `X-Internal-Key` wajib kalau env `AE_INTERNAL_KEY` diisi (antar-layanan backend → AE).
@@ -328,6 +331,32 @@ Contoh (dari `test_output/live_smoke_20261121.txt`):
 POST /api/v1/classify {"pertanyaan": "Berapa harga gel polish kak?"}
 {"label":"harga","confidence":0.9538,"yakin":true,"ambang":0.5,"aksi":"jawab_dari_fakta", "...": "..."}
 ```
+
+## Sentimen ulasan
+Model sentimen ≥2 kelas (Side Quest Gen AI): **TF-IDF + LinearSVC**, tiga kelas `positif` / `netral` / `negatif`. File: `model/sentimen_smsa_linearsvc.joblib` (±1,9 MB, scikit-learn 1.9.1).
+Dipakai untuk ulasan pelanggan; **tidak** dipakai di alur chat atau reservasi dan berdiri sendiri (`app/sentimen.py`).
+
+- **Data latih**: SmSA dari IndoNLU (ulasan/komentar bahasa Indonesia dari beberapa platform, bukan khusus salon). Split resmi 11.000 train / 1.260 valid / 500 test.
+  Sumber: https://github.com/IndoNLP/indonlu dan https://huggingface.co/datasets/indonlp/indonlu (config `smsa`), lisensi MIT. Sitasi: Purwarianti & Crisdayanti (2019); Wilie dkk. (2020), https://arxiv.org/abs/2009.05387.
+- **Pemilihan model**: LogReg vs LinearSVC, grid sama (24 kombinasi), dipilih dari macro F1 split valid (LinearSVC 0,864; LogReg 0,857).
+- **Hasil di test (500 contoh)**: LinearSVC macro F1 **0,779**, akurasi 0,818 (LogReg 0,750 / 0,790). F1 per kelas: negatif 0,852, positif 0,848, **netral 0,636 (paling lemah)**.
+  Detail, confusion matrix, dan skrip latih: [`docs/sentimen/`](docs/sentimen/) (`hasil_sentimen.md`, `metrics.json`, `train_sentimen.py`).
+- **Ulasan asli Google Maps** (16 ulasan, 4,8★): tanpa login hanya 5 yang tampil dan 2 yang bersteks (keduanya positif, diprediksi benar 2/2). Contoh sekecil itu **bukan bukti akurasi**; belum ada contoh negatif/netral asli.
+
+Request:
+```json
+POST /api/v1/sentimen
+{"teks": "Hasil nail art-nya bagus banget!"}          // atau {"teks": ["ulasan 1", "ulasan 2"]}
+```
+Respons (contoh nyata dari tes lokal, `test_output/live_smoke_sentimen_20261211.txt`):
+```json
+{"hasil":[{"label":"positif","confidence":0.8503,"skor":{"negatif":-1.1046,"netral":-1.7832,"positif":1.0429}}],"jumlah":1,"model_version":"linearsvc-tfidf-smsa-2026-12-11"}
+```
+- `confidence` = softmax dari margin LinearSVC (**bukan probabilitas terkalibrasi**); `skor` = margin mentah per label. Urutan `hasil` sama dengan urutan `teks`.
+- Validasi: teks kosong, lebih dari 1.000 karakter, lebih dari 50 teks, atau bentuk body salah → **HTTP 422** `VALIDATION_ERROR` dengan pesan Indonesia. (Endpoint lain memakai 400; sentimen memakai 422.)
+- Auth: header `X-Internal-Key` seperti endpoint lain (aktif kalau `AE_INTERNAL_KEY` diisi). Model gagal dimuat saat start → service tetap hidup, endpoint HTTP 503 `MODEL_UNAVAILABLE`, `/api/v1/sentimen/status` melaporkan error.
+- Log hanya mencatat jumlah dan label, tidak memuat isi teks.
+- Keterbatasan: domain SmSA umum, teks campuran ("mahal tapi bagus") dan kalimat netral sering salah. Di tes lokal, kalimat informasi jam buka diprediksi `positif` dengan confidence rendah (0,47). Pakai sebagai indikator, bukan keputusan otomatis.
 
 ## Penanganan error
 | Kondisi | Respons |
@@ -412,6 +441,9 @@ BASE=http://127.0.0.1:8000 ./smoke_live.sh  # butuh server jalan + GEMINI_API_KE
 | `GEMINI_TOTAL_BUDGET` | tidak | `25` | Batas total detik semua percobaan Gemini |
 | `AE_CONF_THRESHOLD` | tidak | `0.50` | Di bawah ini label dianggap ragu (`yakin: false`, `aksi: "ragu"`) |
 | `AE_MAX_LEN` | tidak | `500` | Panjang maksimal pertanyaan (karakter) |
+| `AE_SENTIMEN_MAX_LEN` | tidak | `1000` | Panjang maksimal satu teks untuk `/api/v1/sentimen` (karakter) |
+| `AE_SENTIMEN_MAX_BATCH` | tidak | `50` | Jumlah teks maksimal per permintaan `/api/v1/sentimen` |
+| `AE_SENTIMEN_MODEL_PATH` | tidak | `model/sentimen_smsa_linearsvc.joblib` | Lokasi model sentimen |
 | `AE_CORS_ORIGINS` | tidak | kosong (CORS mati) | Isi hanya kalau disepakati frontend memanggil langsung |
 | `AE_RAG_ENABLED` | tidak | `1` | `0` = matikan RAG (prompt FAKTA penuh seperti sebelum 11 Des) |
 | `AE_RAG_TOP_K` | tidak | `4` | Jumlah chunk yang disisipkan ke prompt |
@@ -446,14 +478,16 @@ Konfigurasi di atas belum dicoba deploy sungguhan.
 ```
 app/main.py          endpoint, validasi, format error, auth header
 app/classifier.py    muat model + predict_proba
+app/sentimen.py      endpoint /api/v1/sentimen (router sendiri, model sentimen LinearSVC)
 app/genai.py         routing 11 label, prompt dari knowledge.json (penuh atau RAG), panggilan Gemini (timeout, retry, cadangan, fallback statis)
 app/rag.py           RAG: chunking knowledge.json, embedding Gemini, indeks FAISS, retrieval + turun aman ke prompt penuh
 app/config.py        semua pengaturan dari env var
 app/data/            knowledge.json (satu-satunya sumber fakta, 15 layanan), system_prompt_template.md (v3)
 app/data/rag/        index.faiss + meta.json (indeks RAG, dibangun scripts/build_rag_index.py)
-model/               classifier_11label_logreg.joblib (aktif); archive/ = model 4 label lama
+model/               classifier_11label_logreg.joblib (aktif); sentimen_smsa_linearsvc.joblib (sentimen); archive/ = model 4 label lama
 scripts/             build_knowledge.py (bangun knowledge.json dari paket DS), build_rag_index.py (bangun indeks FAISS), eval_retrieval.py (uji retrieval)
 tests/               pytest (Gemini di-mock)
+docs/sentimen/      hasil evaluasi + skrip latih model sentimen (SmSA)
 docs/evaluation/     skrip evaluasi 11 label, log, ringkasan, tuning, laporan per label, confusion matrix; archive_4label_2026-11-14/
 docs/chatbot-tests/  kasus uji + hasil uji Gemini; archive_8layanan_2026-11-14/
 docs/kontrak/        kontrak API AE v0.2 (aktif) dan v0.1 (riwayat)

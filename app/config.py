@@ -12,6 +12,11 @@ MODEL_VERSION = os.environ.get("AE_MODEL_VERSION", "logreg-tfidf-11label-2026-11
 KNOWLEDGE_PATH = Path(os.environ.get("AE_KNOWLEDGE_PATH", BASE / "app" / "data" / "knowledge.json"))
 PROMPT_PATH = Path(os.environ.get("AE_PROMPT_PATH", BASE / "app" / "data" / "system_prompt_template.md"))
 
+SENTIMEN_MODEL_PATH = Path(os.environ.get("AE_SENTIMEN_MODEL_PATH", BASE / "model" / "sentimen_smsa_linearsvc.joblib"))
+SENTIMEN_MODEL_VERSION = os.environ.get("AE_SENTIMEN_MODEL_VERSION", "linearsvc-tfidf-smsa-2026-12-11")
+SENTIMEN_MAX_LEN = _i("AE_SENTIMEN_MAX_LEN", 1000)      # karakter per teks (ulasan lebih panjang dari pertanyaan)
+SENTIMEN_MAX_BATCH = _i("AE_SENTIMEN_MAX_BATCH", 50)    # jumlah teks per permintaan
+
 MAX_LEN = _i("AE_MAX_LEN", 500)
 # Ambang 0,50: dipilih dari probabilitas set VALIDASI dataset DS (lihat docs/evaluation/threshold_val.json, selection.json)
 CONF_THRESHOLD = _f("AE_CONF_THRESHOLD", 0.50)

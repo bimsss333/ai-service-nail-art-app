@@ -1,0 +1,147 @@
+{
+  "TF-IDF + LogisticRegression": {
+    "best_params": {
+      "ngram_range": [
+        1,
+        2
+      ],
+      "min_df": 2,
+      "C": 10,
+      "class_weight": "balanced"
+    },
+    "valid_macro_f1": 0.8565185750679715,
+    "test_macro_f1": 0.7498792041221184,
+    "test_accuracy": 0.79,
+    "test_macro_f1_posneg_rows_only": 0.8645726570507212,
+    "test_report": {
+      "negative": {
+        "precision": 0.7432950191570882,
+        "recall": 0.9509803921568627,
+        "f1-score": 0.8344086021505376,
+        "support": 204.0
+      },
+      "neutral": {
+        "precision": 0.6911764705882353,
+        "recall": 0.5340909090909091,
+        "f1-score": 0.6025641025641025,
+        "support": 88.0
+      },
+      "positive": {
+        "precision": 0.9005847953216374,
+        "recall": 0.7403846153846154,
+        "f1-score": 0.8126649076517151,
+        "support": 208.0
+      },
+      "accuracy": 0.79,
+      "macro avg": {
+        "precision": 0.7783520950223203,
+        "recall": 0.7418186388774624,
+        "f1-score": 0.7498792041221184,
+        "support": 500.0
+      },
+      "weighted avg": {
+        "precision": 0.7995547014934224,
+        "recall": 0.79,
+        "f1-score": 0.7845585933118149,
+        "support": 500.0
+      }
+    },
+    "test_confusion_matrix": [
+      [
+        194,
+        5,
+        5
+      ],
+      [
+        29,
+        47,
+        12
+      ],
+      [
+        38,
+        16,
+        154
+      ]
+    ],
+    "labels": [
+      "negative",
+      "neutral",
+      "positive"
+    ],
+    "grid_size": 24,
+    "seconds": 132.5
+  },
+  "TF-IDF + LinearSVC": {
+    "best_params": {
+      "ngram_range": [
+        1,
+        2
+      ],
+      "min_df": 2,
+      "C": 1,
+      "class_weight": "balanced"
+    },
+    "valid_macro_f1": 0.8640699821886849,
+    "test_macro_f1": 0.778781189377216,
+    "test_accuracy": 0.818,
+    "test_macro_f1_posneg_rows_only": 0.8916939408426188,
+    "test_report": {
+      "negative": {
+        "precision": 0.7751004016064257,
+        "recall": 0.946078431372549,
+        "f1-score": 0.8520971302428256,
+        "support": 204.0
+      },
+      "neutral": {
+        "precision": 0.7619047619047619,
+        "recall": 0.5454545454545454,
+        "f1-score": 0.6357615894039735,
+        "support": 88.0
+      },
+      "positive": {
+        "precision": 0.8936170212765957,
+        "recall": 0.8076923076923077,
+        "f1-score": 0.8484848484848485,
+        "support": 208.0
+      },
+      "accuracy": 0.818,
+      "macro avg": {
+        "precision": 0.810207394929261,
+        "recall": 0.766408428173134,
+        "f1-score": 0.778781189377216,
+        "support": 500.0
+      },
+      "weighted avg": {
+        "precision": 0.8220808828017236,
+        "recall": 0.818,
+        "f1-score": 0.8125193658438692,
+        "support": 500.0
+      }
+    },
+    "test_confusion_matrix": [
+      [
+        193,
+        4,
+        7
+      ],
+      [
+        27,
+        48,
+        13
+      ],
+      [
+        29,
+        11,
+        168
+      ]
+    ],
+    "labels": [
+      "negative",
+      "neutral",
+      "positive"
+    ],
+    "grid_size": 24,
+    "seconds": 17.7
+  },
+  "_chosen_by_valid_macro_f1": "TF-IDF + LinearSVC"
+}
