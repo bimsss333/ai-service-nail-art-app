@@ -1,0 +1,138 @@
+{
+ "_catatan": "DIBANGUN OTOMATIS oleh scripts/build_rag_index.py. Jangan edit manual.",
+ "built_at": "2026-12-11T13:18:45+07:00",
+ "kb_versi": "2026-12-06",
+ "kb_sha256": "697a58dd926adf410ae7a42adaa0abee3b2adf2d334a7d9cdadbabe44febd55d",
+ "embed_model": "gemini-embedding-001",
+ "dim": 768,
+ "task_type_dokumen": "RETRIEVAL_DOCUMENT",
+ "task_type_query": "RETRIEVAL_QUERY",
+ "faiss_index": "IndexFlatIP (vektor dinormalisasi = kosinus)",
+ "chunks": [
+  {
+   "id": "S01",
+   "judul": "Layanan Manicure Basic",
+   "teks": "- Manicure Basic (kategori manicure): harga Rp60.000, durasi 1 jam."
+  },
+  {
+   "id": "S02",
+   "judul": "Layanan Pedicure Basic",
+   "teks": "- Pedicure Basic (kategori pedicure): harga Rp80.000, durasi 1 jam."
+  },
+  {
+   "id": "S03",
+   "judul": "Layanan Manicure + Pedicure",
+   "teks": "- Manicure + Pedicure (kategori paket): harga Rp130.000, durasi 2 jam."
+  },
+  {
+   "id": "S04",
+   "judul": "Layanan Gel Polish Polos",
+   "teks": "- Gel Polish Polos (kategori gel_polish): harga Rp100.000, durasi 1 jam."
+  },
+  {
+   "id": "S05",
+   "judul": "Layanan Gel Polish + Nail Art Simple",
+   "teks": "- Gel Polish + Nail Art Simple (kategori gel_polish): harga Rp150.000–Rp175.000 (harga kisaran; mulai dari Rp150.000), durasi 1 jam 30 menit. Tergantung tingkat kerumitan."
+  },
+  {
+   "id": "S06",
+   "judul": "Layanan Gel Polish + Nail Art Full",
+   "teks": "- Gel Polish + Nail Art Full (kategori nail_art): harga Rp200.000–Rp260.000 (harga kisaran; mulai dari Rp200.000), durasi 2 jam. Harga naik jika pakai charm atau 3D."
+  },
+  {
+   "id": "S07",
+   "judul": "Layanan French Tip / Ombre",
+   "teks": "- French Tip / Ombre (kategori nail_art): harga Rp140.000–Rp170.000 (harga kisaran; mulai dari Rp140.000), durasi 1 jam 30 menit."
+  },
+  {
+   "id": "S08",
+   "judul": "Layanan Nail Extension (Soft Gel)",
+   "teks": "- Nail Extension (Soft Gel) (kategori extension): harga Rp250.000–Rp290.000 (harga kisaran; mulai dari Rp250.000), durasi 2 jam 30 menit. Harga per set, panjang kuku memengaruhi."
+  },
+  {
+   "id": "S09",
+   "judul": "Layanan Nail Extension + Art",
+   "teks": "- Nail Extension + Art (kategori extension): harga Rp320.000–Rp400.000 (harga kisaran; mulai dari Rp320.000), durasi 3 jam."
+  },
+  {
+   "id": "S10",
+   "judul": "Layanan Refill Extension",
+   "teks": "- Refill Extension (kategori extension): harga Rp180.000–Rp220.000 (harga kisaran; mulai dari Rp180.000), durasi 2 jam. Maksimal 4 minggu dari extension terakhir."
+  },
+  {
+   "id": "S11",
+   "judul": "Layanan Cat Eye / Chrome",
+   "teks": "- Cat Eye / Chrome (kategori nail_art): harga Rp170.000–Rp200.000 (harga kisaran; mulai dari Rp170.000), durasi 1 jam 30 menit."
+  },
+  {
+   "id": "S12",
+   "judul": "Layanan Remove Gel",
+   "teks": "- Remove Gel (kategori tambahan): harga Rp40.000, durasi 30 menit."
+  },
+  {
+   "id": "S13",
+   "judul": "Layanan Remove Extension",
+   "teks": "- Remove Extension (kategori tambahan): harga Rp60.000, durasi 45 menit. Gratis jika extension dikerjakan di sini."
+  },
+  {
+   "id": "S14",
+   "judul": "Layanan Nail Repair (per kuku)",
+   "teks": "- Nail Repair (per kuku) (kategori tambahan): harga Rp15.000, durasi 15 menit. Harga per kuku."
+  },
+  {
+   "id": "S15",
+   "judul": "Layanan Paket Wisuda / Bridal",
+   "teks": "- Paket Wisuda / Bridal (kategori paket): harga Rp400.000–Rp550.000 (harga kisaran; mulai dari Rp400.000), durasi 3 jam. Sudah termasuk remove gel."
+  },
+  {
+   "id": "katalog",
+   "judul": "Daftar semua layanan dan harga (ringkas)",
+   "teks": "- Manicure Basic: Rp60.000, 1 jam\n- Pedicure Basic: Rp80.000, 1 jam\n- Manicure + Pedicure: Rp130.000, 2 jam\n- Gel Polish Polos: Rp100.000, 1 jam\n- Gel Polish + Nail Art Simple: Rp150.000–Rp175.000, 1 jam 30 menit\n- Gel Polish + Nail Art Full: Rp200.000–Rp260.000, 2 jam\n- French Tip / Ombre: Rp140.000–Rp170.000, 1 jam 30 menit\n- Nail Extension (Soft Gel): Rp250.000–Rp290.000, 2 jam 30 menit\n- Nail Extension + Art: Rp320.000–Rp400.000, 3 jam\n- Refill Extension: Rp180.000–Rp220.000, 2 jam\n- Cat Eye / Chrome: Rp170.000–Rp200.000, 1 jam 30 menit\n- Remove Gel: Rp40.000, 30 menit\n- Remove Extension: Rp60.000, 45 menit\n- Nail Repair (per kuku): Rp15.000, 15 menit\n- Paket Wisuda / Bridal: Rp400.000–Rp550.000, 3 jam\n- Kategori layanan: extension, gel_polish, manicure, nail_art, paket, pedicure, tambahan\n- Studio khusus kuku (manicure, pedicure, gel, nail art, extension)."
+  },
+  {
+   "id": "desain_referensi",
+   "judul": "Kebijakan desain custom / gambar referensi",
+   "teks": "- Bisa memberi contoh desain kuku dengan mengisi tautan (URL/link) gambar referensi di formulir reservasi halaman /pesan. Tidak ada unggah file; hanya kolom tautan gambar (opsional).\n- Studio khusus kuku (manicure, pedicure, gel, nail art, extension)."
+  },
+  {
+   "id": "artist",
+   "judul": "Artist / nail artist / pekerja studio",
+   "teks": "- Studio hanya memiliki satu artist, yaitu pemilik (owner). Pilihan artist di formulir bersifat opsional dan hanya pemilik."
+  },
+  {
+   "id": "cara_reservasi",
+   "judul": "Cara reservasi / booking",
+   "teks": "- Reservasi tidak perlu membuat akun.\n- Pesan di halaman /pesan:\n  1. Pilih layanan di website\n  2. Pilih tanggal & jam dari slot yang masih kosong\n  3. Isi nama, nomor HP, catatan, dan tautan (URL) gambar referensi desain (opsional; bukan unggah file)\n  4. Kirim; status awal 'menunggu konfirmasi' sampai dikonfirmasi pemilik\n- Setelah kirim, pelanggan mendapat kode booking berformat NP-YYYYMMDD-XXXX.\n- Pemesanan paling jauh 60 hari ke depan; Sabtu paling ramai, disarankan memesan H-3\n- Ketersediaan slot hanya bisa dilihat langsung di halaman /pesan (asisten tidak bisa mengecek slot)."
+  },
+  {
+   "id": "cek_batal",
+   "judul": "Cek status, pembatalan, dan jadwal ulang reservasi",
+   "teks": "- Halaman cek: /cek-booking\n- Cek status & batalkan lewat halaman cek reservasi dengan kode booking (NP-YYYYMMDD-XXXX) + nomor HP\n- Pembatalan oleh customer hanya sebelum jadwal mulai\n- Jadwal ulang dilakukan pemilik: hubungi studio\n- Reservasi yang sudah dibatalkan tidak bisa diaktifkan kembali; untuk pesan ulang buat booking baru (kode baru) dan tetap menunggu konfirmasi pemilik."
+  },
+  {
+   "id": "jam_operasional",
+   "judul": "Jam operasional / jam buka (WIB)",
+   "teks": "- Minggu: tutup\n- Senin: 10:00–19:00, istirahat 12:00–13:00\n- Selasa: 10:00–19:00, istirahat 12:00–13:00\n- Rabu: 10:00–19:00, istirahat 12:00–13:00\n- Kamis: 10:00–19:00, istirahat 12:00–13:00\n- Jumat: 10:00–19:00, istirahat 11:30–13:00\n- Sabtu: 10:00–19:00, istirahat 12:00–13:00"
+  },
+  {
+   "id": "hari_libur",
+   "judul": "Hari libur / tanggal tutup yang tercatat",
+   "teks": "- 2026-04-14: Tutup (keperluan pribadi)\n- 2026-04-15: Tutup (keperluan pribadi)\n- 2026-05-14: Kenaikan Isa Almasih\n- 2026-05-27: Idul Adha\n- 2026-06-16: 1 Muharram\n- 2026-07-20: Tutup (keperluan pribadi)\n- 2026-08-17: HUT RI\n- 2026-08-25: Maulid Nabi\n- 2026-09-08: Tutup (keperluan pribadi)\n- 2026-09-09: Tutup (keperluan pribadi)"
+  },
+  {
+   "id": "lokasi_kontak",
+   "judul": "Lokasi, alamat, dan kontak studio",
+   "teks": "- The Nail Palace berada di Kota Jambi (alamat lengkap belum ada)\n- Instagram: https://www.instagram.com/thenailpalace____/\n- Untuk info yang belum tersedia, sarankan pelanggan menghubungi studio The Nail Palace lewat Instagram https://www.instagram.com/thenailpalace____/ (DM)."
+  },
+  {
+   "id": "pembayaran",
+   "judul": "Pembayaran, metode bayar, DP",
+   "teks": "- Metode: tunai, transfer, QRIS\n- Dibayar di studio setelah layanan\n- Tidak ada DP / pembayaran online lewat website"
+  },
+  {
+   "id": "perawatan_keluhan",
+   "judul": "Keluhan hasil layanan dan perawatan kuku",
+   "teks": "- Keluhan hasil layanan disampaikan langsung ke studio (WhatsApp studio atau Instagram).\n- Refill Extension: Kisaran harga Rp180.000–Rp220.000. Maksimal 4 minggu dari extension terakhir.\n- Remove Extension: Gratis jika extension dikerjakan di sini."
+  }
+ ]
+}

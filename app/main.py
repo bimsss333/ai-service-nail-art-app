@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
-from . import config, genai
+from . import config, genai, rag
 from .classifier import Classifier
 
 # Log tanpa isi pertanyaan (bisa berisi data pribadi): hanya label, confidence, sumber, durasi.
@@ -23,6 +23,8 @@ try:
     STATE["clf"] = Classifier()
 except Exception as e:  # service tetap hidup, /health melaporkan masalah
     STATE["error"] = type(e).__name__
+
+rag.RETRIEVER.load()  # muat indeks FAISS sekali saat start; gagal -> prompt penuh, service tetap hidup
 
 def err(status, code, message):
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
@@ -77,6 +79,7 @@ def health():
         "labels": STATE["clf"].labels if ok else [], "conf_threshold": config.CONF_THRESHOLD,
         "gemini_configured": bool(config.gemini_key()), "gemini_model": config.GEMINI_PRIMARY,
         "gemini_backup_model": config.GEMINI_BACKUP, "auth_required": bool(config.internal_key()),
+        "rag": rag.RETRIEVER.status(),
         **({"model_error": STATE["error"]} if not ok else {})})
 
 @app.post("/api/v1/classify", dependencies=[Depends(require_internal_key)])
@@ -93,7 +96,10 @@ async def chat(body: Pertanyaan):
     t0 = time.monotonic()
     g = await run_in_threadpool(genai.answer, text, r["label"], r["yakin"])
     ms = int((time.monotonic() - t0) * 1000)
-    log.info("chat label=%s conf=%.3f sumber=%s model=%s ms=%d percobaan=%d", r["label"], r["confidence"], g["sumber"], g["model_dipakai"], ms, len(g["percobaan"]))
+    kx = g.get("konteks") or {"mode": "penuh", "chunk": [], "alasan": None}
+    log.info("chat label=%s conf=%.3f sumber=%s model=%s ms=%d percobaan=%d rag=%s chunk=%s", r["label"], r["confidence"], g["sumber"],
+             g["model_dipakai"], ms, len(g["percobaan"]), kx["mode"], ",".join(kx["chunk"]) or kx["alasan"])
     return {"jawaban": g["jawaban"], "label": r["label"], "confidence": r["confidence"], "yakin": r["yakin"],
             "aksi": genai.aksi(r["label"]) if r["yakin"] else "ragu",
-            "sumber": g["sumber"], "model_dipakai": g["model_dipakai"], "percobaan": len(g["percobaan"]), "durasi_ms": ms}
+            "sumber": g["sumber"], "model_dipakai": g["model_dipakai"], "percobaan": len(g["percobaan"]), "durasi_ms": ms,
+            "konteks": kx}

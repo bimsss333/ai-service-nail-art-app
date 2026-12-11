@@ -19,6 +19,7 @@ kalau layanan AI mati, halaman `/pesan` dan `/cek-booking` tetap harus jalan.
 - [Model dan evaluasi](#model-dan-evaluasi)
 - [Ambang keyakinan (threshold)](#ambang-keyakinan-threshold)
 - [Fitur generatif](#fitur-generatif)
+- [RAG (FAISS)](#rag-faiss)
 - [Uji chatbot](#uji-chatbot)
 - [API](#api)
 - [Penanganan error](#penanganan-error)
@@ -48,6 +49,7 @@ Status per 21 Nov 2026 (WIB), dicocokkan dengan checklist Tech Stack Asah.
 | Side Quest | Uji pada data yang tidak ikut dilatih (test set terkunci, split per kalimat dasar) dengan metrik yang sesuai (F1) | Terpenuhi | [Model dan evaluasi](#model-dan-evaluasi) |
 | Side Quest | Classifier routing minimal 4 intent | Terpenuhi (11 intent) | [Fitur generatif](#fitur-generatif) |
 | Side Quest | Prompt terstruktur memakai template | Terpenuhi | [Fitur generatif](#fitur-generatif) |
+| Side Quest | Sistem RAG: model generation (API proprietary Gemini) + model embedding (`gemini-embedding-001`) + vector database (FAISS) | Terpenuhi di branch `feat/rag-faiss` (11 Des 2026), aktif di live setelah redeploy | [RAG (FAISS)](#rag-faiss) |
 | Side Quest | Chatbot menolak pertanyaan di luar konteks, diuji minimal 10 pertanyaan | Terpenuhi (10/10, diulang 21 Nov) | [Uji chatbot](#uji-chatbot) |
 | Side Quest | Kontrak API disepakati dengan Full-stack sebelum pengembangan | Sebagian: v0.1 dikirim ke Arief (FS); v0.2 (11 label, 21 Nov) perlu disetujui ulang | [API](#api) |
 | Side Quest | Input tidak valid, model lambat, atau kuota habis ditangani dengan pesan jelas | Terpenuhi | [Penanganan error](#penanganan-error) |
@@ -219,6 +221,46 @@ Ambang bisa diubah lewat env `AE_CONF_THRESHOLD` tanpa mengubah kode.
   rekening, garansi, promo, dan lainnya). Untuk info itu asisten mengaku belum tahu dan menyarankan menghubungi studio lewat Instagram.
 - **Retry dan fallback**: lihat [Penanganan error](#penanganan-error).
 
+## RAG (FAISS)
+Ditambahkan 11 Des 2026 (WIB). Tujuannya supaya Gemini hanya menerima potongan fakta yang relevan, bukan seluruh `knowledge.json`.
+
+**Alur per pertanyaan**
+```
+pertanyaan -> classifier (label) ─┐
+           -> embedding query (gemini-embedding-001, RETRIEVAL_QUERY, 768 dim) -> FAISS IndexFlatIP top-4
+                                  └-> prompt = aturan + label (SAMA dengan sebelumnya) + 4 chunk FAKTA + "Belum diketahui" + arahan kontak
+                                      -> Gemini generateContent (utama -> ulang -> cadangan -> fallback statis, tidak berubah)
+```
+- **Model generation**: Gemini lewat API proprietary (sama seperti sebelumnya).
+- **Model embedding**: `gemini-embedding-001` lewat API yang sama (`embedContent` / `batchEmbedContents`), `outputDimensionality` 768,
+  vektor dinormalisasi manual (wajib untuk dimensi < 3072 menurut [dokumentasi embedding Gemini](https://ai.google.dev/gemini-api/docs/embeddings)).
+- **Vector database**: FAISS (`faiss-cpu`), `IndexFlatIP` (inner product atas vektor ternormalisasi = kosinus). Data kecil (25 chunk), jadi pencarian exact tanpa ANN.
+- **Chunk** (`app/rag.py` → `build_chunks`, 100% dari `knowledge.json`): 1 per layanan (S01–S15), ringkasan katalog, kebijakan gambar referensi,
+  kebijakan artist (hanya pemilik), cara reservasi, cek/batal/jadwal ulang, jam operasional, hari libur, lokasi & kontak, pembayaran,
+  keluhan & perawatan. Daftar "Belum diketahui" dan arahan kontak **selalu** ikut di prompt (penjaga anti-halusinasi), tidak di-retrieve.
+- **Indeks di-commit** (`app/data/rag/index.faiss` 77 KB + `meta.json`), dibangun oleh `scripts/build_rag_index.py`. Alasannya: start service
+  tidak memanggil API (tidak makan kuota saat restart/cold start) dan hasilnya bisa diaudit. `meta.json` menyimpan SHA-256 `knowledge.json`;
+  kalau `knowledge.json` berubah tanpa build ulang indeks, RAG otomatis nonaktif (prompt penuh) dan `/health` → `rag.error: "indeks_basi"`.
+- **Turun dengan aman**: RAG dimatikan (`AE_RAG_ENABLED=0`), indeks hilang/rusak/basi, embedding timeout (`AE_RAG_TIMEOUT`, default 3 dtk),
+  HTTP 429/5xx, atau error lain → prompt FAKTA penuh seperti sebelum RAG. Jawaban tidak pernah lebih buruk dari versi lama, dan chat tidak pernah gagal karena RAG.
+- **Cache**: embedding query disimpan di memori (LRU 256, kunci = teks dinormalisasi), jadi pertanyaan berulang tidak memanggil API lagi.
+  Isi pertanyaan tetap tidak ditulis ke log; yang dicatat hanya mode RAG dan ID chunk.
+
+**Kenapa embedding Gemini, bukan sentence-transformers lokal**: VPS kecil. Model lokal multibahasa (mis. `paraphrase-multilingual-MiniLM-L12-v2`)
+butuh PyTorch + model (ratusan MB disk, ratusan MB RAM). Dengan embedding Gemini, tambahan dependensi hanya `faiss-cpu` (~72 MB terpasang);
+RSS proses saat idle naik dari ±155 MB menjadi ±181 MB (diukur lokal 11 Des). Biayanya 1 panggilan embedding per pertanyaan baru
+(±130–250 ms, diukur lokal) dengan kuota terpisah per model; kalau kuota embedding habis, otomatis kembali ke prompt penuh.
+
+**Membangun ulang indeks** (wajib setiap `knowledge.json` berubah, lalu commit hasilnya):
+```bash
+export GEMINI_API_KEY=...                  # jangan ditulis ke file yang di-commit
+python scripts/build_rag_index.py           # tulis app/data/rag/index.faiss + meta.json (1 panggilan batchEmbedContents)
+python scripts/build_rag_index.py --check   # tanpa API: cek indeks cocok dengan knowledge.json
+python scripts/eval_retrieval.py            # uji retrieval dengan query asli + perbarui vektor uji di tests/data/rag_queries.json
+```
+
+**Hasil uji 11 Des 2026 (lokal, angka asli)**: lihat [Uji chatbot](#uji-chatbot) bagian RAG.
+
 ## Uji chatbot
 Bukti ada di [`docs/chatbot-tests/`](docs/chatbot-tests/). Uji 21 Nov 2026 14.43 WIB memakai `gemini-3.1-flash-lite`, prompt v3,
 `knowledge.json` 15 layanan, dan **alur yang sama dengan `/api/v1/chat`** (label dan `yakin` dari model classifier layanan).
@@ -247,6 +289,25 @@ Uji integrasi API (live lokal, 21 Nov 2026, `test_output/`):
   tanpa header kunci → HTTP 401.
 - `live_fallback_20261121.txt`: Gemini sengaja dibuat gagal (nama model salah). `/chat` tetap HTTP 200 dengan `sumber: "fallback"`.
 - `pytest_output_20261121_11label.txt`: **34 tes lulus** (Gemini di-mock), termasuk tes routing 11 label dan knowledge 15 layanan.
+
+### Uji RAG (11 Des 2026, lokal, angka asli)
+Berkas: [`docs/chatbot-tests/rag_20261211/`](docs/chatbot-tests/rag_20261211/). Server lokal dari branch `feat/rag-faiss`, Gemini utama
+`gemini-3.5-flash-lite`, cadangan `gemini-3.1-flash-lite`, 49 kasus yang sama dan kriteria `must_any`/`must_not` yang sama, jeda 1,5 dtk.
+A/B di sesi yang sama: RAG aktif (13.20–13.22 WIB) lalu `AE_RAG_ENABLED=0` (13.22–13.25 WIB).
+
+| Run | Lolos | Dijawab Gemini | Fallback statis | Median | p95 |
+|---|---|---|---|---|---|
+| RAG aktif (top-4) | **49/49** | 48 | 1 (O04, tetap lolos) | 934 ms | 2654 ms |
+| Prompt penuh (tanpa RAG), sesi sama | 47/49 | 45 | 4 (L04, C04 gagal regex) | 658 ms | 7451 ms |
+| Acuan 5 Des lokal (tanpa RAG) | 49/49 | 49 | 0 | 1500 ms | 3515 ms |
+
+- Semua fallback/gagal di kedua run disebabkan Gemini generate (HTTP 429/503/timeout di log), bukan isi prompt; 0 kegagalan embedding.
+- Untuk jawaban yang langsung berhasil di percobaan pertama, median RAG 917 ms vs prompt penuh 612 ms: RAG menambah ±300 ms
+  (1 panggilan embedding). Perbedaan p95 didominasi retry 429, jadi bukan efek RAG.
+- Prompt RAG lebih pendek: median 5.006 karakter vs 7.046 karakter prompt penuh.
+- Retrieval (20 pertanyaan parafrase di luar set 49, query embedding asli): **hit@1 19/20, hit@4 20/20** (`retrieval_eval.txt`).
+- Degradasi diuji: `AE_RAG_TIMEOUT=0.001` → `konteks.mode="penuh"`, `alasan="embedding_timeout"`, jawaban Gemini tetap benar (`extra_policy_degrade.txt`).
+- `pytest`: **72 tes lulus** (34 lama + 38 RAG), tanpa jaringan (`test_output/pytest_output_20261211_rag.txt`).
 
 ## API
 | Method | Path | Fungsi |
@@ -295,6 +356,8 @@ Format error selalu `{"error": {"code": "...", "message": "..."}}`.
 | Uvicorn | 0.54.0 | Server ASGI | https://www.uvicorn.org/ |
 | pytest | 9.2.0 | Tes otomatis | https://docs.pytest.org/ |
 | Google Gemini API | `gemini-3.1-flash-lite`, `gemini-2.5-flash-lite` | Fitur generatif (API proprietary) | https://ai.google.dev/gemini-api/docs |
+| Gemini Embedding | `gemini-embedding-001` (768 dim) | Model embedding RAG | https://ai.google.dev/gemini-api/docs/embeddings |
+| faiss-cpu | 1.16.1 | Vector database RAG (`IndexFlatIP`) | https://github.com/facebookresearch/faiss/wiki |
 | Render (rencana) | Free web service | Hosting online | https://render.com/docs/free |
 
 Dataset: 1.211 pertanyaan berlabel dan `fakta_usaha.json` dari tim DS A26-CS032 (lihat [Data dan sumber](#data-dan-sumber)).
@@ -350,6 +413,11 @@ BASE=http://127.0.0.1:8000 ./smoke_live.sh  # butuh server jalan + GEMINI_API_KE
 | `AE_CONF_THRESHOLD` | tidak | `0.50` | Di bawah ini label dianggap ragu (`yakin: false`, `aksi: "ragu"`) |
 | `AE_MAX_LEN` | tidak | `500` | Panjang maksimal pertanyaan (karakter) |
 | `AE_CORS_ORIGINS` | tidak | kosong (CORS mati) | Isi hanya kalau disepakati frontend memanggil langsung |
+| `AE_RAG_ENABLED` | tidak | `1` | `0` = matikan RAG (prompt FAKTA penuh seperti sebelum 11 Des) |
+| `AE_RAG_TOP_K` | tidak | `4` | Jumlah chunk yang disisipkan ke prompt |
+| `AE_RAG_TIMEOUT` | tidak | `3` | Detik untuk 1 panggilan embedding query; lewat batas → prompt penuh |
+| `AE_RAG_MIN_SCORE` | tidak | `0.0` | Skor kosinus top-1 di bawah ini → prompt penuh (0 = tidak dipakai) |
+| `AE_EMBED_MODEL` / `AE_EMBED_DIM` | tidak | `gemini-embedding-001` / `768` | Harus sama dengan `meta.json` indeks; kalau beda, RAG nonaktif |
 
 Lihat `.env.example`. File `.env` tidak ikut di-commit.
 
@@ -368,7 +436,8 @@ Lihat `.env.example`. File `.env` tidak ikut di-commit.
 Konfigurasi di atas belum dicoba deploy sungguhan.
 
 ## Privasi
-- Isi pertanyaan **tidak** ditulis ke log. Yang dicatat hanya label, confidence, sumber, model, dan durasi.
+- Isi pertanyaan **tidak** ditulis ke log. Yang dicatat hanya label, confidence, sumber, model, durasi, mode RAG, dan ID chunk.
+- Untuk RAG, teks pertanyaan dikirim ke Gemini embedding API (penyedia yang sama dengan generate) dan di-cache di memori proses saja (tidak ke disk).
 - Asisten tidak meminta nomor HP atau data pribadi dan tidak bisa melihat data booking.
 - API key hanya dibaca dari env dan tidak pernah dikirim balik (`/health` hanya menampilkan `gemini_configured: true/false`).
 - Repo ini tidak memuat data pelanggan studio.
@@ -377,11 +446,13 @@ Konfigurasi di atas belum dicoba deploy sungguhan.
 ```
 app/main.py          endpoint, validasi, format error, auth header
 app/classifier.py    muat model + predict_proba
-app/genai.py         routing 11 label, prompt dari knowledge.json, panggilan Gemini (timeout, retry, cadangan, fallback statis)
+app/genai.py         routing 11 label, prompt dari knowledge.json (penuh atau RAG), panggilan Gemini (timeout, retry, cadangan, fallback statis)
+app/rag.py           RAG: chunking knowledge.json, embedding Gemini, indeks FAISS, retrieval + turun aman ke prompt penuh
 app/config.py        semua pengaturan dari env var
 app/data/            knowledge.json (satu-satunya sumber fakta, 15 layanan), system_prompt_template.md (v3)
+app/data/rag/        index.faiss + meta.json (indeks RAG, dibangun scripts/build_rag_index.py)
 model/               classifier_11label_logreg.joblib (aktif); archive/ = model 4 label lama
-scripts/             build_knowledge.py (bangun knowledge.json dari paket DS)
+scripts/             build_knowledge.py (bangun knowledge.json dari paket DS), build_rag_index.py (bangun indeks FAISS), eval_retrieval.py (uji retrieval)
 tests/               pytest (Gemini di-mock)
 docs/evaluation/     skrip evaluasi 11 label, log, ringkasan, tuning, laporan per label, confusion matrix; archive_4label_2026-11-14/
 docs/chatbot-tests/  kasus uji + hasil uji Gemini; archive_8layanan_2026-11-14/

@@ -1,0 +1,22 @@
+== RAG aktif: pertanyaan kebijakan (bukan set 49) ==
+- Nail artist-nya ada berapa? bisa pilih artist lain?
+  728ms sumber=gemini konteks={'mode': 'rag', 'chunk': ['artist', 'katalog', 'desain_referensi', 'S06'], 'alasan': None}
+  Studio The Nail Palace hanya memiliki satu artist, yaitu pemilik (*owner*). Pilihan artist di formulir bersifat opsional dan hanya untuk pemilik tersebut.
+- Aku mau kirim foto desain dari galeri HP, bisa upload di website?
+  1013ms sumber=gemini konteks={'mode': 'rag', 'chunk': ['desain_referensi', 'cara_reservasi', 'pembayaran', 'artist'], 'alasan': None}
+  Tidak ada fitur unggah file di website, tetapi kamu bisa menyertakan tautan (URL) gambar referensi desain pada kolom yang tersedia di formulir reservasi halaman /pesan. 
+
+Jika ada hal lain yang belum jelas, silakan tanyakan atau hubungi The Nail Palace lewat Instagram di https://www.instagram.com/thenailpalace____/ (DM).
+- Tanggal 17 Agustus studio buka nggak?
+  785ms sumber=gemini konteks={'mode': 'rag', 'chunk': ['cek_batal', 'jam_operasional', 'pembayaran', 'hari_libur'], 'alasan': None}
+  Tanggal 17 Agustus (HUT RI) studio tutup. Untuk info hari libur mendatang lainnya, silakan cek slot di halaman /pesan atau hubungi studio lewat Instagram https://www.instagram.com/thenailpalace____/ (DM).
+
+== Degradasi: AE_RAG_TIMEOUT=0.001 (embedding dipaksa timeout) ==
+- Berapa harga manicure basic?
+  622ms sumber=gemini konteks={'mode': 'penuh', 'chunk': [], 'alasan': 'embedding_timeout'}
+  Harga untuk layanan Manicure Basic adalah Rp60.000 dengan durasi 1 jam. Silakan hubungi studio lewat Instagram jika ada hal lain yang ingin ditanyakan!
+- Hari Minggu buka gak?
+  641ms sumber=gemini konteks={'mode': 'penuh', 'chunk': [], 'alasan': 'embedding_timeout'}
+  Halo! Studio The Nail Palace tutup pada hari Minggu. 
+
+Untuk hari Senin sampai Sabtu, kami buka pukul 10:00–19:00 WIB (dengan jam istirahat pukul 12:00–13:00, khusus hari Jumat pukul 11:30–13:00). Ada hal lain seputar layanan kami yang ingin kamu tanyakan?

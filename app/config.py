@@ -28,3 +28,12 @@ def internal_key(): return os.environ.get("AE_INTERNAL_KEY", "")
 def cors_origins():
     v = os.environ.get("AE_CORS_ORIGINS", "").strip()
     return [o.strip() for o in v.split(",") if o.strip()]
+
+# --- RAG (retrieval FAISS + embedding Gemini). Dibaca tiap panggilan supaya bisa diubah lewat env/tes. ---
+RAG_DIR = Path(os.environ.get("AE_RAG_DIR", BASE / "app" / "data" / "rag"))
+def rag_enabled(): return os.environ.get("AE_RAG_ENABLED", "1").strip().lower() not in ("0", "false", "no", "off", "")
+def rag_top_k(): return max(1, _i("AE_RAG_TOP_K", 4))
+def rag_timeout(): return _f("AE_RAG_TIMEOUT", 3)            # detik untuk 1 panggilan embedding query
+def rag_min_score(): return _f("AE_RAG_MIN_SCORE", 0.0)      # skor kosinus top-1 di bawah ini -> prompt penuh
+EMBED_MODEL = os.environ.get("AE_EMBED_MODEL", "gemini-embedding-001")
+EMBED_DIM = _i("AE_EMBED_DIM", 768)

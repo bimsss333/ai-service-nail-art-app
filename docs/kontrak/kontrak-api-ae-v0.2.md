@@ -68,6 +68,10 @@ Cek layanan hidup dan model termuat. Tidak membocorkan API key.
 ```
 **503** kalau model gagal dimuat (`status: "error"`, `model_loaded: false`).
 
+**Tambahan 11 Des 2026 (RAG, backward-compatible):** field `rag` di `/health`, contoh lokal:
+`"rag": {"enabled": true, "ready": true, "chunks": 25, "embed_model": "gemini-embedding-001", "dim": 768, "top_k": 4}`.
+Kalau indeks tidak bisa dipakai: `"ready": false, "error": "indeks_basi"` (service tetap `status: "ok"`, chat memakai prompt penuh).
+
 ### 3.2 `POST /api/v1/classify`
 Klasifikasi pertanyaan saja (tanpa Gemini). Cepat (±2–5 ms di lokal).
 
@@ -161,6 +165,10 @@ dengan jawaban fallback statis per label.
 | `model_dipakai` | string \| null | Model Gemini yang menjawab; `null` kalau fallback |
 | `percobaan` | integer | Jumlah panggilan ke Gemini |
 | `durasi_ms` | integer | Waktu bagian Gemini (ms) |
+| `konteks` | object | **Tambahan 11 Des 2026 (RAG, opsional, backward-compatible).** `mode`: `"rag"` \| `"penuh"`; `chunk`: ID chunk FAKTA yang dipakai (mis. `["artist","katalog"]`), kosong kalau `penuh`; `alasan`: `null` atau sebab turun ke prompt penuh (`embedding_timeout`, `embedding_http_429`, `indeks_indeks_basi`, `rag_dimatikan`, `tanpa_gemini_key`, …). Backend boleh mengabaikan field ini; skema zod backend (`jawaban`, `aksi`, `sumber`) tidak berubah. |
+
+> Catatan RAG: `durasi_ms` sekarang termasuk 1 panggilan embedding query (±130–250 ms, diukur lokal) kalau `konteks.mode="rag"`.
+> Batas waktu total tidak berubah: embedding dibatasi `AE_RAG_TIMEOUT` (default 3 dtk), lewat itu langsung prompt penuh.
 
 ## 4. Error
 
@@ -231,6 +239,8 @@ Jawaban fallback per label (dari `knowledge.json`):
 | `GEMINI_TIMEOUT`, `GEMINI_RETRIES`, `GEMINI_BACKOFF`, `GEMINI_TOTAL_BUDGET` | tidak | `10`, `2`, `1.0`, `25` |
 | `AE_CONF_THRESHOLD`, `AE_MAX_LEN` | tidak | `0.50`, `500` |
 | `AE_CORS_ORIGINS` | tidak | kosong = CORS mati |
+| `AE_RAG_ENABLED`, `AE_RAG_TOP_K`, `AE_RAG_TIMEOUT`, `AE_RAG_MIN_SCORE` | tidak | `1`, `4`, `3`, `0.0` (RAG, 11 Des 2026) |
+| `AE_EMBED_MODEL`, `AE_EMBED_DIM` | tidak | `gemini-embedding-001`, `768` |
 
 **Backend Node (usulan nama):**
 | Nama | Isi |
