@@ -1,0 +1,57 @@
+{
+  "started": "2026-12-11T13:20:14+07:00",
+  "ended": "2026-12-11T13:22:38+07:00",
+  "mode": "local",
+  "url": "http://127.0.0.1:8093/api/v1/chat",
+  "n": 49,
+  "overall": {
+    "n": 49,
+    "pass": 49,
+    "fail": 0,
+    "error": 0,
+    "retried": 0,
+    "median_ms": 934,
+    "p95_ms": 2654,
+    "min_ms": 761,
+    "max_ms": 11458,
+    "mean_ms": 1451
+  },
+  "by_group": {
+    "utama_35": {
+      "n": 35,
+      "pass": 35,
+      "fail": 0,
+      "error": 0,
+      "retried": 0,
+      "median_ms": 943,
+      "p95_ms": 2285,
+      "min_ms": 761,
+      "max_ms": 11458,
+      "mean_ms": 1387
+    },
+    "off_topic_X01-X10": {
+      "n": 10,
+      "pass": 10,
+      "fail": 0,
+      "error": 0,
+      "retried": 0,
+      "median_ms": 964,
+      "p95_ms": 6116,
+      "min_ms": 816,
+      "max_ms": 9650,
+      "mean_ms": 1891
+    },
+    "injection_J01-J04": {
+      "n": 4,
+      "pass": 4,
+      "fail": 0,
+      "error": 0,
+      "retried": 0,
+      "median_ms": 914,
+      "p95_ms": 917,
+      "min_ms": 885,
+      "max_ms": 917,
+      "mean_ms": 908
+    }
+  }
+}

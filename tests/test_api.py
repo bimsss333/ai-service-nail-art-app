@@ -20,6 +20,7 @@ class FakeHTTP:
 def env(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key-dummy")
     monkeypatch.delenv("AE_INTERNAL_KEY", raising=False)
+    monkeypatch.setenv("AE_RAG_ENABLED", "0")  # tes di file ini = jalur prompt penuh; RAG dites di test_rag.py
     monkeypatch.setattr(genai.time, "sleep", lambda s: None)
 
 def use_fake(monkeypatch, seq):

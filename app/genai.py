@@ -2,7 +2,7 @@
 model cadangan, lalu jawaban statis per label kalau semua gagal."""
 import json, re, time, logging
 import httpx
-from . import config
+from . import config, rag
 
 log = logging.getLogger("ae.genai")
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -71,6 +71,29 @@ def build_system_prompt(label, yakin, kb):
                    "minta pelanggan memperjelas pertanyaannya dengan singkat.")
     return prompt
 
+RAG_PENGANTAR = ("Di bawah ini potongan FAKTA yang paling relevan dengan pertanyaan, diambil dari basis pengetahuan resmi studio "
+                 "(pencarian semantik/RAG). Anggap hanya ini FAKTA yang kamu punya. Kalau info yang ditanya tidak ada di potongan ini "
+                 "atau ada di daftar \"Belum diketahui\", jangan menebak: bilang jujur belum punya info itu lalu arahkan ke kontak studio.")
+
+def build_rag_prompt(label, yakin, kb, hits):
+    """Prompt RAG: aturan & label SAMA PERSIS dengan prompt penuh; bagian FAKTA diganti top-k chunk hasil FAISS.
+    Daftar 'Belum diketahui' dan arahan kontak selalu ikut (penjaga anti-halusinasi)."""
+    full = build_system_prompt(label, True, kb)
+    aturan = full.split("## FAKTA", 1)[0].rstrip()
+    potongan = "\n\n".join(f"### {ch['judul']} [{ch['id']}]\n{ch['teks']}" for ch, _ in hits)
+    prompt = (f"{aturan}\n\n## FAKTA (sumber satu-satunya, versi {kb['versi']}; potongan relevan)\n{RAG_PENGANTAR}\n\n{potongan}\n\n"
+              "### Belum diketahui (jangan dijawab dengan tebakan)\n" + "\n".join(f"- {t}" for t in kb["tidak_diketahui"])
+              + f"\n\n{kb['arahan_kontak']}")
+    if not yakin:
+        prompt += ("\n\n## Catatan keyakinan\nClassifier TIDAK YAKIN dengan label di atas (keyakinan rendah). "
+                   "Abaikan label itu dan jawab berdasarkan isi pertanyaan. Kalau maksud pelanggan kurang jelas, "
+                   "minta pelanggan memperjelas pertanyaannya dengan singkat.")
+    return prompt
+
+def konteks_info(ret):
+    return {"mode": ret["mode"], "chunk": [ch["id"] for ch, _ in ret["hits"]] if ret["mode"] == "rag" else [],
+            "alasan": ret["alasan"]}
+
 def fallback_answer(label, kb, yakin=True):
     """Jawaban statis per label kalau Gemini gagal / key kosong. Semua isi dari knowledge.json."""
     r, c, st = kb["cara_reservasi"], kb["cek_ubah_batal"], kb["studio"]
@@ -129,8 +152,11 @@ def answer(question, label, yakin, client=None, sleep=time.sleep, clock=time.mon
     """Return dict(jawaban, sumber, model_dipakai, percobaan). Tidak pernah raise ke pemanggil."""
     kb = load_kb()
     if not config.gemini_key():
-        return {"jawaban": fallback_answer(label, kb, yakin), "sumber": "fallback", "model_dipakai": None, "percobaan": []}
-    prompt = build_system_prompt(label, yakin, kb)
+        return {"jawaban": fallback_answer(label, kb, yakin), "sumber": "fallback", "model_dipakai": None, "percobaan": [],
+                "konteks": {"mode": "penuh", "chunk": [], "alasan": "tanpa_gemini_key"}}
+    ret = rag.RETRIEVER.retrieve(question)
+    prompt = build_rag_prompt(label, yakin, kb, ret["hits"]) if ret["mode"] == "rag" else build_system_prompt(label, yakin, kb)
+    konteks = konteks_info(ret)
     plan = [config.GEMINI_PRIMARY] * max(1, config.GEMINI_RETRIES) + [config.GEMINI_BACKUP]
     own = client is None
     client = client or httpx.Client()
@@ -144,7 +170,7 @@ def answer(question, label, yakin, client=None, sleep=time.sleep, clock=time.mon
             try:
                 text = call_gemini(client, model, prompt, question, min(config.GEMINI_TIMEOUT, remaining))
                 attempts.append({"model": model, "hasil": "ok"})
-                return {"jawaban": text, "sumber": "gemini", "model_dipakai": model, "percobaan": attempts}
+                return {"jawaban": text, "sumber": "gemini", "model_dipakai": model, "percobaan": attempts, "konteks": konteks}
             except GeminiError as e:
                 attempts.append({"model": model, "hasil": e.kind if e.status is None else f"http_{e.status}"})
                 log.warning("gemini gagal model=%s jenis=%s status=%s", model, e.kind, e.status)
@@ -158,4 +184,5 @@ def answer(question, label, yakin, client=None, sleep=time.sleep, clock=time.mon
                 i = nxt
     finally:
         if own: client.close()
-    return {"jawaban": fallback_answer(label, kb, yakin), "sumber": "fallback", "model_dipakai": None, "percobaan": attempts}
+    return {"jawaban": fallback_answer(label, kb, yakin), "sumber": "fallback", "model_dipakai": None, "percobaan": attempts,
+            "konteks": konteks}
