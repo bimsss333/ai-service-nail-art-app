@@ -324,7 +324,7 @@ A/B di sesi yang sama: RAG aktif (13.20–13.22 WIB) lalu `AE_RAG_ENABLED=0` (13
 - **Kontrak API** dengan Full-stack: [`docs/kontrak/kontrak-api-ae-v0.2.md`](docs/kontrak/kontrak-api-ae-v0.2.md) (21 Nov 2026).
   **Breaking change untuk backend**: label berubah dari 4 menjadi 11, ada field baru `aksi`, ambang 0,50. Endpoint, request,
   format error, dan auth tidak berubah. v0.1 (14 Nov) disimpan sebagai riwayat; persetujuan Arief untuk v0.2 belum tercatat.
-- **Swagger**: di lokal `http://localhost:8000/docs`. URL online akan aktif setelah [deploy](#status-deploy).
+- **Swagger**: di lokal `http://localhost:8000/docs`. Di produksi, `/docs` AE tidak dibuka ke internet karena AE hanya bisa diakses dari jaringan internal (lihat [Status deploy](#status-deploy)).
 
 Contoh (dari `test_output/live_smoke_20261121.txt`):
 ```json
@@ -408,9 +408,21 @@ Tidak ada dataset publik pihak ketiga yang dipakai. Versi library di atas tercat
 - Cek otomatis chatbot berbasis regex, ditambah baca manual.
 
 ## Status deploy
-**Belum di-deploy.** Service sudah lolos tes lokal (pytest 34 lulus, 21 Nov 2026) dan uji live lokal dengan Gemini asli
-(21 Nov 2026, model 11 label). Deploy ke Render masih menunggu akun Render tim. Setelah deploy, URL online dan `/docs` akan ditulis di sini dan
-dikirim ke tim Full-stack.
+**Sudah di-deploy di produksi**, sebagai container internal di belakang backend (dicek 14 Des 2026).
+
+- Di produksi, layanan ini jalan sebagai container **`ae`** di server VPS yang sama dengan backend dan PostgreSQL
+  (Tencent Cloud Lighthouse), di belakang Caddy untuk HTTPS. Backend memanggil AE lewat jaringan internal Docker
+  (`AE_BASE_URL=http://ae:8000`). Container `ae` tidak membuka port ke internet.
+- **Titik masuk publik** adalah backend, lewat frontend di <https://the-nail-palace.vercel.app>. Frontend memanggil
+  `POST /api/v1/chatbot` di backend, lalu backend meneruskan pertanyaan ke AE dan mengembalikan `answer`, `action`, dan `source`.
+  Cek 14 Des 2026 ±17.19 WIB: 3/3 pertanyaan dijawab `source: "gemini"` (2,7–4,7 detik), backend `/health/ready` = 200 `{"status":"ok"}`.
+- **`/health` AE tidak publik.** Cek 14 Des 2026: `GET /health` di alamat backend publik menjawab 404. Status AE hanya bisa dicek
+  dari dalam server, misalnya `docker exec ae python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health').read().decode())"`.
+- **Rollback RAG**: set `AE_RAG_ENABLED=0` di environment container `ae`, lalu restart/build ulang container itu. RAG mati dan prompt
+  kembali memakai FAKTA penuh seperti sebelum 11 Des 2026 (lihat [RAG (FAISS)](#rag-faiss)).
+- RAG (merge `28cfd00`) dan endpoint sentimen (merge `e6833ab`) masuk `main` pada 11 Des 2026. Apakah container `ae` di produksi
+  sudah di-build ulang dari `main` setelah itu **belum bisa dipastikan dari luar**, karena `/health` AE tidak publik dan respons
+  chatbot publik tidak memuat status RAG.
 
 ## Menjalankan di lokal
 ```bash
@@ -454,6 +466,8 @@ BASE=http://127.0.0.1:8000 ./smoke_live.sh  # butuh server jalan + GEMINI_API_KE
 Lihat `.env.example`. File `.env` tidak ikut di-commit.
 
 ## Deploy ke Render
+> **Alternatif, tidak dipakai di produksi.** Produksi berjalan sebagai container `ae` di VPS, lihat [Status deploy](#status-deploy).
+
 1. Render → New → Web Service → pilih repo ini (root repo, tanpa Root Directory).
 2. Runtime **Python**, lalu:
    - Build command: `pip install -r requirements.txt`
