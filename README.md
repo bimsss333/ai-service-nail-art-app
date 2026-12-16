@@ -34,7 +34,7 @@ kalau layanan AI mati, halaman `/pesan` dan `/cek-booking` tetap harus jalan.
 - [Struktur repo](#struktur-repo)
 
 ## Status checklist Gen AI
-Status per 21 Nov 2026 (WIB), dicocokkan dengan checklist Tech Stack Asah.
+Status per 16 Des 2026 (WIB), dicocokkan dengan checklist Tech Stack Asah dan bagian lain README ini.
 
 | Jenis | Item | Status | Bukti |
 |---|---|---|---|
@@ -44,17 +44,17 @@ Status per 21 Nov 2026 (WIB), dicocokkan dengan checklist Tech Stack Asah.
 | Main Quest | API, data, dataset, dan library publik beserta sumbernya | Terpenuhi | [Library dan sumber](#library-dan-sumber) |
 | Main Quest | Fitur generatif lewat API proprietary (Gemini) | Terpenuhi | [Fitur generatif](#fitur-generatif) |
 | Main Quest | Membandingkan ≥2 model dengan metrik sama, ada tabel dan alasan pemilihan | Terpenuhi | [Model dan evaluasi](#model-dan-evaluasi) |
-| Main Quest | Layanan FastAPI yang menyajikan model dan bisa diakses backend secara online | **Sebagian**: service sudah jadi dan lolos tes lokal, tapi **belum di-deploy** | [API](#api), [Status deploy](#status-deploy) |
+| Main Quest | Layanan FastAPI yang menyajikan model dan bisa diakses backend secara online | Terpenuhi: sudah di-deploy di produksi sebagai container `ae` internal di VPS dan diakses backend (menurut Arief, 16 Des 2026, sudah di-redeploy dengan RAG + sentimen) | [API](#api), [Status deploy](#status-deploy) |
 | Side Quest | Cek dan penanganan ketidakseimbangan kelas | Terpenuhi | [Data dan sumber](#data-dan-sumber) |
 | Side Quest | Tuning hyperparameter beserta efeknya | Terpenuhi | [Model dan evaluasi](#model-dan-evaluasi) |
 | Side Quest | Uji pada data yang tidak ikut dilatih (test set terkunci, split per kalimat dasar) dengan metrik yang sesuai (F1) | Terpenuhi | [Model dan evaluasi](#model-dan-evaluasi) |
 | Side Quest | Classifier routing minimal 4 intent | Terpenuhi (11 intent) | [Fitur generatif](#fitur-generatif) |
 | Side Quest | Prompt terstruktur memakai template | Terpenuhi | [Fitur generatif](#fitur-generatif) |
-| Side Quest | Sistem RAG: model generation (API proprietary Gemini) + model embedding (`gemini-embedding-001`) + vector database (FAISS) | Terpenuhi di branch `feat/rag-faiss` (11 Des 2026), aktif di live setelah redeploy | [RAG (FAISS)](#rag-faiss) |
+| Side Quest | Sistem RAG: model generation (API proprietary Gemini) + model embedding (`gemini-embedding-001`) + vector database (FAISS) | Terpenuhi: sudah masuk `main` lewat PR #4 (merge `28cfd00`, 11 Des 2026); menurut Arief (16 Des 2026) sudah ikut di-redeploy ke produksi | [RAG (FAISS)](#rag-faiss) |
 | Side Quest | Chatbot menolak pertanyaan di luar konteks, diuji minimal 10 pertanyaan | Terpenuhi (10/10, diulang 21 Nov) | [Uji chatbot](#uji-chatbot) |
-| Side Quest | Kontrak API disepakati dengan Full-stack sebelum pengembangan | Sebagian: v0.1 dikirim ke Arief (FS); v0.2 (11 label, 21 Nov) perlu disetujui ulang | [API](#api) |
+| Side Quest | Kontrak API disepakati dengan Full-stack sebelum pengembangan | Terpenuhi: v0.2 (11 label, 21 Nov) sudah **Disepakati**, 5 Des 2026 (header [`docs/kontrak/kontrak-api-ae-v0.2.md`](docs/kontrak/kontrak-api-ae-v0.2.md)) | [API](#api) |
 | Side Quest | Input tidak valid, model lambat, atau kuota habis ditangani dengan pesan jelas | Terpenuhi | [Penanganan error](#penanganan-error) |
-| Side Quest | Dokumentasi Swagger/OpenAPI | Sebagian: `/docs` aktif di lokal, URL online menunggu deploy | [API](#api) |
+| Side Quest | Dokumentasi Swagger/OpenAPI | Terpenuhi: `/docs` tersedia di layanan; di produksi tidak dibuka ke internet karena AE hanya jaringan internal | [API](#api) |
 
 ## Masalah UMKM
 Menurut Project Plan A26-CS032, reservasi lewat chat di The Nail Palace rawan jadwal bentrok dan sering dapat **pertanyaan berulang**,
@@ -323,7 +323,7 @@ A/B di sesi yang sama: RAG aktif (13.20–13.22 WIB) lalu `AE_RAG_ENABLED=0` (13
 - Header `X-Internal-Key` wajib kalau env `AE_INTERNAL_KEY` diisi (antar-layanan backend → AE).
 - **Kontrak API** dengan Full-stack: [`docs/kontrak/kontrak-api-ae-v0.2.md`](docs/kontrak/kontrak-api-ae-v0.2.md) (21 Nov 2026).
   **Breaking change untuk backend**: label berubah dari 4 menjadi 11, ada field baru `aksi`, ambang 0,50. Endpoint, request,
-  format error, dan auth tidak berubah. v0.1 (14 Nov) disimpan sebagai riwayat; persetujuan Arief untuk v0.2 belum tercatat.
+  format error, dan auth tidak berubah. v0.1 (14 Nov) disimpan sebagai riwayat; v0.2 sudah **Disepakati**, 5 Des 2026 (lihat header file kontrak).
 - **Swagger**: di lokal `http://localhost:8000/docs`. Di produksi, `/docs` AE tidak dibuka ke internet karena AE hanya bisa diakses dari jaringan internal (lihat [Status deploy](#status-deploy)).
 
 Contoh (dari `test_output/live_smoke_20261121.txt`):
@@ -387,10 +387,10 @@ Format error selalu `{"error": {"code": "...", "message": "..."}}`.
 | Google Gemini API | `gemini-3.1-flash-lite`, `gemini-2.5-flash-lite` | Fitur generatif (API proprietary) | https://ai.google.dev/gemini-api/docs |
 | Gemini Embedding | `gemini-embedding-001` (768 dim) | Model embedding RAG | https://ai.google.dev/gemini-api/docs/embeddings |
 | faiss-cpu | 1.16.1 | Vector database RAG (`IndexFlatIP`) | https://github.com/facebookresearch/faiss/wiki |
-| Render (rencana) | Free web service | Hosting online | https://render.com/docs/free |
+| Render (alternatif, tidak dipakai di produksi) | Free web service | Hosting online | https://render.com/docs/free |
 
 Dataset: 1.211 pertanyaan berlabel dan `fakta_usaha.json` dari tim DS A26-CS032 (lihat [Data dan sumber](#data-dan-sumber)).
-Tidak ada dataset publik pihak ketiga yang dipakai. Versi library di atas tercatat saat evaluasi 21 Nov 2026
+Untuk classifier pertanyaan tidak ada dataset publik pihak ketiga yang dipakai; model sentimen memakai SmSA dari IndoNLU (publik, lihat [Sentimen ulasan](#sentimen-ulasan)). Versi library di atas tercatat saat evaluasi 21 Nov 2026
 (`docs/evaluation/results.json`) dan di `requirements.txt`.
 
 ## Keterbatasan
@@ -420,9 +420,9 @@ Tidak ada dataset publik pihak ketiga yang dipakai. Versi library di atas tercat
   dari dalam server, misalnya `docker exec ae python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health').read().decode())"`.
 - **Rollback RAG**: set `AE_RAG_ENABLED=0` di environment container `ae`, lalu restart/build ulang container itu. RAG mati dan prompt
   kembali memakai FAKTA penuh seperti sebelum 11 Des 2026 (lihat [RAG (FAISS)](#rag-faiss)).
-- RAG (merge `28cfd00`) dan endpoint sentimen (merge `e6833ab`) masuk `main` pada 11 Des 2026. Apakah container `ae` di produksi
-  sudah di-build ulang dari `main` setelah itu **belum bisa dipastikan dari luar**, karena `/health` AE tidak publik dan respons
-  chatbot publik tidak memuat status RAG.
+- RAG (merge `28cfd00`) dan endpoint sentimen (merge `e6833ab`) masuk `main` pada 11 Des 2026. Pada 16 Des 2026 Arief (Full-stack/VPS)
+  mengonfirmasi bahwa container `ae` di produksi sudah di-redeploy dengan RAG + sentimen. Dari luar hal ini tetap tidak bisa dicek
+  sendiri, karena `/health` AE tidak publik dan respons chatbot publik tidak memuat status RAG.
 
 ## Menjalankan di lokal
 ```bash
